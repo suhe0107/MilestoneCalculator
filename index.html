@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>生命刻度纪念日计算器</title>
+    <script src="js/dayjs.min.js"></script>
+    <script src="js/zh-cn.js"></script>
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --secondary-color: #a29bfe;
+            --bg-color: #f5f6fa;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-sub: #636e72;
+            --accent-pink: #fd79a8;
+            --accent-blue: #0984e3;
+            --accent-green: #00b894;
+            --accent-yellow: #fdcb6e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Section */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+        }
+
+        /* Input Section */
+        .input-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        input[type="date"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            background-color: #fff;
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        input[type="date"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn-calc {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-calc:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 10px rgba(108, 92, 231, 0.2);
+        }
+
+        /* Results Section */
+        .timeline {
+            position: relative;
+            padding-left: 16px;
+        }
+
+        /* Timeline vertical line */
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 24px; /* Align with dots center */
+            top: 10px;
+            bottom: 0;
+            width: 2px;
+            background: #dfe6e9;
+            display: none; /* Hidden by default, shown via JS if needed, or simple list view */
+        }
+
+        .timeline-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            display: flex;
+            align-items: center;
+            position: relative;
+            transition: transform 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .timeline-item.past {
+            opacity: 0.8;
+            border-left-color: #b2bec3;
+        }
+        
+        .timeline-item.future {
+            border-left-color: var(--primary-color);
+        }
+
+        .timeline-item.today {
+            border-left-color: var(--accent-pink);
+            background: #fff0f6;
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(253, 121, 168, 0.2);
+        }
+
+        .item-content {
+            flex: 1;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .milestone-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 500;
+        }
+
+        .badge.math { background-color: var(--accent-blue); }
+        .badge.romantic { background-color: var(--accent-pink); }
+        .badge.fun { background-color: var(--accent-yellow); color: #666; }
+        .badge.life { background-color: var(--accent-green); }
+
+        .item-date {
+            font-size: 0.95rem;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+        }
+
+        .item-meta {
+            font-size: 0.85rem;
+            color: #b2bec3;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .days-count {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            scrollbar-width: none; /* Firefox */
+        }
+        
+        .filter-tabs::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .filter-tab {
+            padding: 6px 16px;
+            background: #e9ecef;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            color: var(--text-sub);
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .filter-tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-sub);
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #b2bec3;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>生命刻度计算器</h1>
+        <p class="subtitle">发现你生命中那些平凡而独特的纪念日</p>
+    </header>
+
+    <div class="input-card">
+        <div class="input-group">
+            <label for="birthdate">请输入出生日期</label>
+            <input type="date" id="birthdate">
+        </div>
+        <button class="btn-calc" onclick="calculate()">开始探索生命刻度</button>
+    </div>
+
+    <div id="result-area" style="display: none;">
+        <div class="filter-tabs">
+            <div class="filter-tab active" onclick="filter('all')">全部</div>
+            <div class="filter-tab" onclick="filter('life')">人生大事</div>
+            <div class="filter-tab" onclick="filter('math')">数字趣味</div>
+            <div class="filter-tab" onclick="filter('romantic')">浪漫纪念</div>
+        </div>
+        <div class="timeline" id="timeline-container">
+            <!-- Results will be injected here -->
+        </div>
+    </div>
+
+    <div id="empty-state" class="empty-state">
+        <span class="empty-icon">⏳</span>
+        <p>输入生日，查看你的生命里程碑</p>
+    </div>
+
+    <div class="footer">
+        Powered by 蒋文明-TRAE社区事业程序员
+    </div>
+</div>
+
+<script>
+    dayjs.locale('zh-cn');
+
+    // Definition of milestones
+    // Type: 'days' (fixed day count) or 'age' (years/months)
+    const milestoneDefinitions = [
+        // A. 基础数学序列
+        { type: 'days', value: 100, label: '百日纪念', category: 'math' },
+        { type: 'days', value: 1000, label: '千日纪念', category: 'math' },
+        { type: 'days', value: 10000, label: '万日纪念', category: 'math' },
+        { type: 'days', value: 20000, label: '两万日纪念', category: 'math' },
+        
+        // 2的幂次 & 平方数
+        { type: 'days', value: 121, label: '11² 平方日', category: 'math' },
+        { type: 'days', value: 144, label: '12² 平方日', category: 'math' },
+        { type: 'days', value: 256, label: '2⁸ 字节日', category: 'fun' },
+        { type: 'days', value: 512, label: '2⁹ 计算日', category: 'math' },
+        { type: 'days', value: 1024, label: '1024 程序员节', category: 'fun' },
+        
+        // B. 时间周期
+        { type: 'age', value: 1, unit: 'month', label: '满月', category: 'life' },
+        { type: 'age', value: 0.5, unit: 'year', label: '半岁', category: 'life' },
+        { type: 'age', value: 1, unit: 'year', label: '1周岁', category: 'life' },
+        { type: 'age', value: 18, unit: 'year', label: '18岁成年', category: 'life' },
+        { type: 'age', value: 20, unit: 'year', label: '20岁 (弱冠/桃李)', category: 'life' },
+        { type: 'age', value: 30, unit: 'year', label: '30岁而立之年', category: 'life' },
+        { type: 'age', value: 60, unit: 'year', label: '60岁花甲之年', category: 'life' },
+        
+        // C. 谐音与浪漫
+        { type: 'days', value: 99, label: '长长久久', category: 'romantic' },
+        { type: 'days', value: 520, label: '我爱你 (520)', category: 'romantic' },
+        { type: 'days', value: 521, label: '我爱你 (521)', category: 'romantic' },
+        { type: 'days', value: 1314, label: '一生一世', category: 'romantic' },
+        { type: 'days', value: 9999, label: '天长地久', category: 'romantic' },
+        
+        // D. 趣味数字
+        { type: 'days', value: 314, label: 'π日 (3.14)', category: 'fun' },
+        { type: 'days', value: 1618, label: '黄金分割日 (1.618)', category: 'fun' },
+        { type: 'days', value: 6666, label: '6666大顺', category: 'fun' },
+        { type: 'days', value: 8888, label: '8888发发', category: 'fun' },
+        
+        // E. 生活里程碑 (估算)
+        { type: 'days', value: 2190, label: '约6岁入学', category: 'life' },
+        { type: 'days', value: 6570, label: '18岁成年(天数)', category: 'life' },
+    ];
+
+    let currentMilestones = [];
+
+    function calculate() {
+        const inputDate = document.getElementById('birthdate').value;
+        if (!inputDate) {
+            alert('请先选择出生日期');
+            return;
+        }
+
+        const birthDay = dayjs(inputDate);
+        const today = dayjs().startOf('day');
+        
+        // Generate actual dates
+        currentMilestones = milestoneDefinitions.map(def => {
+            let targetDate;
+            let displayDays;
+
+            if (def.type === 'days') {
+                // Formula: BirthDate + (Days - 1)
+                targetDate = birthDay.add(def.value - 1, 'day');
+                displayDays = def.value;
+            } else if (def.type === 'age') {
+                if (def.unit === 'month') {
+                    targetDate = birthDay.add(def.value, 'month');
+                } else {
+                    targetDate = birthDay.add(def.value, 'year');
+                }
+                // Recalculate days from birth for consistency
+                displayDays = targetDate.diff(birthDay, 'day') + 1;
+            }
+
+            return {
+                ...def,
+                date: targetDate,
+                dateStr: targetDate.format('YYYY年MM月DD日'),
+                weekDay: targetDate.format('dddd'),
+                daysFromBirth: displayDays,
+                diffFromToday: targetDate.diff(today, 'day')
+            };
+        });
+
+        // Sort by date
+        currentMilestones.sort((a, b) => a.daysFromBirth - b.daysFromBirth);
+
+        // Show result area
+        document.getElementById('result-area').style.display = 'block';
+        document.getElementById('empty-state').style.display = 'none';
+
+        // Render all
+        renderTimeline(currentMilestones);
+        
+        // Reset filters
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector('.filter-tab:first-child').classList.add('active');
+    }
+
+    function renderTimeline(data) {
+        const container = document.getElementById('timeline-container');
+        container.innerHTML = '';
+
+        data.forEach(item => {
+            const el = document.createElement('div');
+            
+            // Determine status class
+            let statusClass = 'future';
+            if (item.diffFromToday < 0) statusClass = 'past';
+            if (item.diffFromToday === 0) statusClass = 'today';
+
+            // Category badge map
+            const categoryMap = {
+                'math': '数学',
+                'life': '人生',
+                'romantic': '浪漫',
+                'fun': '趣味'
+            };
+
+            el.className = `timeline-item ${statusClass}`;
+            el.innerHTML = `
+                <div class="item-content">
+                    <div class="item-header">
+                        <span class="milestone-name">${item.label}</span>
+                        <span class="badge ${item.category}">${categoryMap[item.category] || '其它'}</span>
+                    </div>
+                    <div class="item-date">
+                        ${item.dateStr} <span style="font-size: 0.85em; margin-left: 5px;">${item.weekDay}</span>
+                    </div>
+                    <div class="item-meta">
+                        <span>距出生 <span class="days-count">第 ${item.daysFromBirth} 天</span></span>
+                        <span>${getStatusText(item.diffFromToday)}</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(el);
+        });
+    }
+
+    function getStatusText(diff) {
+        if (diff === 0) return '🎉 今天！';
+        if (diff < 0) return '已过';
+        if (diff > 0) return `还有 ${diff} 天`;
+    }
+
+    function filter(category) {
+        // Update tabs
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+
+        if (category === 'all') {
+            renderTimeline(currentMilestones);
+        } else {
+            const filtered = currentMilestones.filter(m => m.category === category);
+            renderTimeline(filtered);
+        }
+    }
+</script>
+
+</body>
+</html>
